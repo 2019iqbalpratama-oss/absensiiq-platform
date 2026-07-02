@@ -10,4 +10,9 @@ class Department extends Model
         'name',
         'description',
     ];
+
+    public function positions()
+    {
+        return $this->hasMany(Position::class);
+    }
 }

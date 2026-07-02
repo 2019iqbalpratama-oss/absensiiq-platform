@@ -8,45 +8,80 @@
 
 @section('content')
 
-<div class="card">
-    <div class="card-body">
+<div class="card shadow">
 
-        <form action="{{ route('departments.update', $department->id) }}" method="POST">
+    <div class="card-header">
 
-            @csrf
-            @method('PUT')
+        <h3 class="card-title">
+            Form Edit Department
+        </h3>
 
-            <div class="mb-3">
-                <label>Nama Department</label>
+    </div>
+
+    <form action="{{ route('departments.update', $department->id) }}" method="POST">
+
+        @csrf
+        @method('PUT')
+
+        <div class="card-body">
+
+            <div class="form-group">
+
+                <label>Nama Department <span class="text-danger">*</span></label>
 
                 <input
                     type="text"
                     name="name"
                     class="form-control"
-                    value="{{ $department->name }}"
+                    value="{{ old('name', $department->name) }}"
+                    placeholder="Masukkan nama department"
                     required>
+
+                @error('name')
+                    <small class="text-danger">{{ $message }}</small>
+                @enderror
+
             </div>
 
-            <div class="mb-3">
+            <div class="form-group">
+
                 <label>Deskripsi</label>
 
                 <textarea
                     name="description"
                     class="form-control"
-                    rows="4">{{ $department->description }}</textarea>
+                    rows="4"
+                    placeholder="Masukkan deskripsi department">{{ old('description', $department->description) }}</textarea>
+
+                @error('description')
+                    <small class="text-danger">{{ $message }}</small>
+                @enderror
+
             </div>
 
-            <button class="btn btn-success">
+        </div>
+
+        <div class="card-footer">
+
+            <button type="submit" class="btn btn-success">
+
+                <i class="fas fa-save"></i>
                 Update
+
             </button>
 
-            <a href="{{ route('departments.index') }}" class="btn btn-secondary">
+            <a href="{{ route('departments.index') }}"
+               class="btn btn-secondary">
+
+                <i class="fas fa-arrow-left"></i>
                 Kembali
+
             </a>
 
-        </form>
+        </div>
 
-    </div>
+    </form>
+
 </div>
 
 @stop

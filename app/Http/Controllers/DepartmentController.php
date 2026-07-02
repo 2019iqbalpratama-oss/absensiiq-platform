@@ -38,7 +38,7 @@ class DepartmentController extends Controller
 
     public function show(Department $department)
     {
-        //
+        
     }
 
     public function edit(Department $department)

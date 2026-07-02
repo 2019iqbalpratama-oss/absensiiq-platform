@@ -8,44 +8,78 @@
 
 @section('content')
 
-<div class="card">
+<div class="card shadow">
 
-    <div class="card-body">
+    <div class="card-header">
 
-        <form action="{{ route('departments.store') }}" method="POST">
+        <h3 class="card-title">
+            Form Tambah Department
+        </h3>
 
-            @csrf
+    </div>
 
-            <div class="mb-3">
-                <label>Nama Department</label>
+    <form action="{{ route('departments.store') }}" method="POST">
+
+        @csrf
+
+        <div class="card-body">
+
+            <div class="form-group">
+
+                <label>Nama Department <span class="text-danger">*</span></label>
 
                 <input
                     type="text"
                     name="name"
                     class="form-control"
+                    value="{{ old('name') }}"
+                    placeholder="Masukkan nama department"
                     required>
+
+                @error('name')
+                    <small class="text-danger">{{ $message }}</small>
+                @enderror
+
             </div>
 
-            <div class="mb-3">
+            <div class="form-group">
+
                 <label>Deskripsi</label>
 
                 <textarea
                     name="description"
                     class="form-control"
-                    rows="4"></textarea>
+                    rows="4"
+                    placeholder="Masukkan deskripsi department">{{ old('description') }}</textarea>
+
+                @error('description')
+                    <small class="text-danger">{{ $message }}</small>
+                @enderror
+
             </div>
 
-            <button class="btn btn-success">
+        </div>
+
+        <div class="card-footer">
+
+            <button type="submit" class="btn btn-success">
+
+                <i class="fas fa-save"></i>
                 Simpan
+
             </button>
 
-            <a href="{{ route('departments.index') }}" class="btn btn-secondary">
+            <a href="{{ route('departments.index') }}"
+               class="btn btn-secondary">
+
+                <i class="fas fa-arrow-left"></i>
                 Kembali
+
             </a>
 
-        </form>
+        </div>
 
-    </div>
+    </form>
 
 </div>
 

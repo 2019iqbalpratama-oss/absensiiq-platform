@@ -1,6 +1,6 @@
 @extends('adminlte::page')
 
-@section('title', 'Department')
+@section('title', 'Master Department')
 
 @section('content_header')
     <h1>Master Department</h1>
@@ -8,41 +8,39 @@
 
 @section('content')
 
-@if(session('success'))
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-    Swal.fire({
-        icon: 'success',
-        title: 'Berhasil',
-        text: '{{ session('success') }}',
-        timer: 1800,
-        showConfirmButton: false
-    });
-});
-</script>
-@endif
+<div class="card shadow">
 
-<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
 
-    <div class="card-header">
+        <h3 class="card-title">
+            Data Department
+        </h3>
 
-        <a href="{{ route('departments.create') }}" class="btn btn-primary">
-            <i class="fas fa-plus"></i> Tambah Department
+        <a href="{{ route('departments.create') }}"
+           class="btn btn-primary">
+
+            <i class="fas fa-plus"></i>
+            Tambah Department
+
         </a>
 
     </div>
 
     <div class="card-body">
 
-        <table id="departmentTable" class="table table-bordered table-striped">
+        <table class="table table-bordered table-striped datatable">
 
-            <thead>
+            <thead class="table-dark">
+
                 <tr>
-                    <th width="70">No</th>
+
+                    <th width="60">No</th>
                     <th>Nama Department</th>
                     <th>Deskripsi</th>
-                    <th width="180">Aksi</th>
+                    <th width="170" class="text-center">Aksi</th>
+
                 </tr>
+
             </thead>
 
             <tbody>
@@ -57,24 +55,29 @@ document.addEventListener('DOMContentLoaded', function () {
 
                     <td>{{ $department->description }}</td>
 
-                    <td>
+                    <td class="text-center">
 
                         <a href="{{ route('departments.edit', $department->id) }}"
-                           class="btn btn-warning btn-sm">
-                            Edit
+                           class="btn btn-warning btn-sm"
+                           title="Edit">
+
+                            <i class="fas fa-edit"></i>
+
                         </a>
 
                         <form action="{{ route('departments.destroy', $department->id) }}"
                               method="POST"
-                              class="d-inline form-delete">
+                              class="d-inline delete-form">
 
                             @csrf
                             @method('DELETE')
 
-                            <button
-                                type="submit"
-                                class="btn btn-danger btn-sm btn-delete">
-                                Hapus
+                            <button type="submit"
+                                    class="btn btn-danger btn-sm"
+                                    title="Hapus">
+
+                                <i class="fas fa-trash"></i>
+
                             </button>
 
                         </form>
@@ -87,8 +90,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
                 <tr>
 
-                    <td colspan="4" class="text-center">
-                        Belum ada data Department
+                    <td colspan="4" class="text-center text-muted">
+
+                        <i class="fas fa-folder-open"></i>
+                        Belum ada data Department.
+
                     </td>
 
                 </tr>
@@ -102,58 +108,5 @@ document.addEventListener('DOMContentLoaded', function () {
     </div>
 
 </div>
-
-@stop
-
-@section('js')
-
-<script>
-// SweetAlert Hapus
-document.querySelectorAll('.form-delete').forEach(form => {
-
-    form.addEventListener('submit', function(e){
-
-        e.preventDefault();
-
-        Swal.fire({
-            title: 'Yakin?',
-            text: 'Data yang dihapus tidak dapat dikembalikan.',
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonColor: '#d33',
-            confirmButtonText: 'Ya, Hapus!',
-            cancelButtonText: 'Batal'
-        }).then((result)=>{
-
-            if(result.isConfirmed){
-                form.submit();
-            }
-
-        });
-
-    });
-
-});
-
-// DataTables
-$(document).ready(function () {
-    $('#departmentTable').DataTable({
-        responsive: true,
-        autoWidth: false,
-        language: {
-            search: "Cari:",
-            lengthMenu: "Tampilkan _MENU_ data",
-            info: "Menampilkan _START_ sampai _END_ dari _TOTAL_ data",
-            infoEmpty: "Tidak ada data",
-            zeroRecords: "Data tidak ditemukan",
-            emptyTable: "Belum ada data Department",
-            paginate: {
-                previous: "Sebelumnya",
-                next: "Selanjutnya"
-            }
-        }
-    });
-});
-</script>
 
 @stop
