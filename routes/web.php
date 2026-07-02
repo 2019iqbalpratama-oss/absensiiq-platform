@@ -5,7 +5,13 @@ use App\Http\Controllers\PositionController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ShiftController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\CompanyController;
 
+Route::middleware(['auth'])->group(function () {
+
+    Route::resource('companies', CompanyController::class);
+
+});
 Route::get('/', function () {
     return view('welcome');
 });
