@@ -1,15 +1,23 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 
 <head>
 
-    <meta charset="UTF-8">
+    <meta charset="utf-8">
 
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
 
-    <title>{{ config('app.name', 'Absensi AI') }}</title>
+    <meta name="csrf-token"
+          content="{{ csrf_token() }}">
 
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <title>
+
+        @yield('title', 'ABSENSIIQ')
+
+    </title>
+
+    @include('layouts.styles')
 
 </head>
 
@@ -17,26 +25,89 @@
 
 <div class="app-wrapper">
 
+    {{-- Navbar --}}
     @include('layouts.navbar')
 
+    {{-- Sidebar --}}
     @include('layouts.sidebar')
 
+    {{-- Content --}}
     <main class="app-main">
 
-        <div class="app-content p-3">
+        {{-- Header --}}
+        <div class="app-content-header">
 
-            {{-- Toast Notification --}}
-            @include('layouts.partials.toast')
+            <div class="container-fluid">
 
-            @yield('content')
+                <div class="row">
+
+                    <div class="col-sm-6">
+
+                        <h3 class="mb-0">
+
+                            @yield('page-title')
+
+                        </h3>
+
+                    </div>
+
+                    <div class="col-sm-6">
+
+                        @hasSection('breadcrumb')
+
+                            @yield('breadcrumb')
+
+                        @endif
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        {{-- Body --}}
+        <div class="app-content">
+
+            <div class="container-fluid">
+
+                @if(session('success'))
+
+                    <div class="alert alert-success">
+
+                        {{ session('success') }}
+
+                    </div>
+
+                @endif
+
+                @if(session('error'))
+
+                    <div class="alert alert-danger">
+
+                        {{ session('error') }}
+
+                    </div>
+
+                @endif
+
+                @yield('content')
+
+            </div>
 
         </div>
 
     </main>
 
+    {{-- Footer --}}
     @include('layouts.footer')
 
 </div>
+
+@include('layouts.scripts')
+
+@stack('scripts')
 
 </body>
 

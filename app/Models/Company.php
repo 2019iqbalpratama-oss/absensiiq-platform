@@ -10,21 +10,47 @@ class Company extends Model
 {
     use HasFactory, SoftDeletes;
 
+    /**
+     * Mass Assignment
+     */
     protected $fillable = [
-        'company_code',
+
+        'code',
+
         'name',
+
         'email',
+
         'phone',
+
         'website',
+
         'address',
+
+        'city',
+
+        'province',
+
+        'postal_code',
+
+        'country',
+
+        'timezone',
+
         'logo',
+
         'is_active',
     ];
 
+    /**
+     * Attribute Casting
+     */
     protected function casts(): array
     {
         return [
+
             'is_active' => 'boolean',
+
         ];
     }
 
@@ -37,11 +63,6 @@ class Company extends Model
     public function departments()
     {
         return $this->hasMany(Department::class);
-    }
-
-    public function positions()
-    {
-        return $this->hasMany(Position::class);
     }
 
     public function shifts()

@@ -2,4 +2,6 @@
 @import "bootstrap-icons/font/bootstrap-icons.css";
 @import "@fortawesome/fontawesome-free/css/all.min.css";
 @import "datatables.net-bs5/css/dataTables.bootstrap5.min.css";
-@import "tailwindcss";
+
+/* ABSENSIIQ Theme */
+@import "./absensiiq.css";
