@@ -3,15 +3,18 @@
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
-use Spatie\Permission\Models\Role;
 use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 
 class RolePermissionSeeder extends Seeder
 {
+    /**
+     * Run the database seeds.
+     */
     public function run(): void
     {
-        app()[\Spatie\Permission\PermissionRegistrar::class]
-            ->forgetCachedPermissions();
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
 
         /*
         |--------------------------------------------------------------------------
@@ -70,10 +73,36 @@ class RolePermissionSeeder extends Seeder
             'report.view',
             'report.export',
 
-            // Setting
+            // Settings
             'setting.view',
             'setting.update',
 
+            // User Management
+            'user.view',
+            'user.create',
+            'user.update',
+            'user.delete',
+
+            // Role Management
+            'role.view',
+            'role.create',
+            'role.update',
+            'role.delete',
+
+            // Permission Management
+            'permission.view',
+            'permission.create',
+            'permission.update',
+            'permission.delete',
+
+            // Face Recognition
+            'face.view',
+            'face.register',
+            'face.verify',
+            'face.delete',
+
+            // Audit Log
+            'audit.view',
         ];
 
         foreach ($permissions as $permission) {
@@ -82,7 +111,6 @@ class RolePermissionSeeder extends Seeder
                 'name' => $permission,
                 'guard_name' => 'web',
             ]);
-
         }
 
         /*
@@ -118,15 +146,15 @@ class RolePermissionSeeder extends Seeder
 
         /*
         |--------------------------------------------------------------------------
-        | Assign Permission
+        | Assign Permissions
         |--------------------------------------------------------------------------
         */
 
         // Super Admin
-        $superAdmin->givePermissionTo(Permission::all());
+        $superAdmin->syncPermissions(Permission::all());
 
         // Company Admin
-        $companyAdmin->givePermissionTo([
+        $companyAdmin->syncPermissions([
             'dashboard.view',
 
             'company.view',
@@ -150,14 +178,21 @@ class RolePermissionSeeder extends Seeder
             'employee.view',
             'employee.create',
             'employee.update',
+            'employee.delete',
 
             'attendance.view',
+            'attendance.create',
+            'attendance.update',
 
             'report.view',
+
+            'user.view',
+            'user.create',
+            'user.update',
         ]);
 
         // HR
-        $hr->givePermissionTo([
+        $hr->syncPermissions([
             'dashboard.view',
 
             'department.view',
@@ -171,13 +206,15 @@ class RolePermissionSeeder extends Seeder
             'employee.update',
 
             'attendance.view',
+            'attendance.create',
+            'attendance.update',
 
             'leave.view',
             'leave.update',
         ]);
 
         // Manager
-        $manager->givePermissionTo([
+        $manager->syncPermissions([
             'dashboard.view',
 
             'employee.view',
@@ -190,8 +227,10 @@ class RolePermissionSeeder extends Seeder
         ]);
 
         // Employee
-        $employee->givePermissionTo([
+        $employee->syncPermissions([
             'dashboard.view',
+
+            'employee.view',
 
             'attendance.view',
 

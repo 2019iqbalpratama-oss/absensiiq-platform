@@ -3,25 +3,33 @@
 namespace App\Services;
 
 use App\Models\Company;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 class CompanyService
 {
     /**
-     * Simpan Company Baru
+     * Get All Companies
+     */
+    public function getAll(int $perPage = 10): LengthAwarePaginator
+    {
+        return Company::latest()->paginate($perPage);
+    }
+
+    /**
+     * Store Company
      */
     public function store(array $data): Company
     {
         return DB::transaction(function () use ($data) {
 
-            // Upload Logo
-            if (isset($data['logo'])) {
-
-                $data['logo'] = $data['logo']->store(
-                    'company',
-                    'public'
-                );
+            if (
+                isset($data['logo']) &&
+                $data['logo'] instanceof UploadedFile
+            ) {
+                $data['logo'] = $this->uploadLogo($data['logo']);
             }
 
             return Company::create($data);
@@ -32,20 +40,21 @@ class CompanyService
     /**
      * Update Company
      */
-    public function update(Company $company, array $data): Company
-    {
+    public function update(
+        Company $company,
+        array $data
+    ): Company {
+
         return DB::transaction(function () use ($company, $data) {
 
-            if (isset($data['logo'])) {
+            if (
+                isset($data['logo']) &&
+                $data['logo'] instanceof UploadedFile
+            ) {
 
-                if ($company->logo) {
-                    Storage::disk('public')->delete($company->logo);
-                }
+                $this->deleteLogo($company->logo);
 
-                $data['logo'] = $data['logo']->store(
-                    'company',
-                    'public'
-                );
+                $data['logo'] = $this->uploadLogo($data['logo']);
             }
 
             $company->update($data);
@@ -56,18 +65,70 @@ class CompanyService
     }
 
     /**
-     * Hapus Company
+     * Soft Delete Company
      */
     public function destroy(Company $company): void
     {
         DB::transaction(function () use ($company) {
 
-            if ($company->logo) {
-                Storage::disk('public')->delete($company->logo);
-            }
+            $this->deleteLogo($company->logo);
 
             $company->delete();
 
         });
+    }
+
+    /**
+     * Restore Company
+     */
+    public function restore(int $id): void
+    {
+        Company::withTrashed()
+            ->findOrFail($id)
+            ->restore();
+    }
+
+    /**
+     * Force Delete Company
+     */
+    public function forceDelete(int $id): void
+    {
+        DB::transaction(function () use ($id) {
+
+            $company = Company::withTrashed()->findOrFail($id);
+
+            $this->deleteLogo($company->logo);
+
+            $company->forceDelete();
+
+        });
+    }
+
+    /**
+     * Upload Logo
+     */
+    private function uploadLogo(
+        UploadedFile $file
+    ): string {
+
+        return $file->store(
+            'companies',
+            'public'
+        );
+    }
+
+    /**
+     * Delete Logo
+     */
+    private function deleteLogo(
+        ?string $path
+    ): void {
+
+        if (
+            $path &&
+            Storage::disk('public')->exists($path)
+        ) {
+            Storage::disk('public')->delete($path);
+        }
     }
 }

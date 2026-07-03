@@ -8,9 +8,12 @@ use Illuminate\Support\Facades\Hash;
 
 class UserSeeder extends Seeder
 {
+    /**
+     * Run the database seeds.
+     */
     public function run(): void
     {
-        $user = User::firstOrCreate(
+        $user = User::updateOrCreate(
             [
                 'email' => 'admin@absensiiq.com',
             ],
@@ -21,6 +24,9 @@ class UserSeeder extends Seeder
             ]
         );
 
-        $user->assignRole('Super Admin');
+        // Assign Super Admin Role
+        if (! $user->hasRole('Super Admin')) {
+            $user->assignRole('Super Admin');
+        }
     }
 }

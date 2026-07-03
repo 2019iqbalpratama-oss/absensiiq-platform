@@ -7,11 +7,11 @@ use Illuminate\Foundation\Http\FormRequest;
 class StoreCompanyRequest extends FormRequest
 {
     /**
-     * Determine if the user is authorized to make this request.
+     * Authorize Request
      */
     public function authorize(): bool
     {
-        return auth()->check();
+        return true;
     }
 
     /**
@@ -21,11 +21,11 @@ class StoreCompanyRequest extends FormRequest
     {
         return [
 
-            'company_code' => [
+            'code' => [
                 'required',
                 'string',
                 'max:20',
-                'unique:companies,company_code',
+                'unique:companies,code',
             ],
 
             'name' => [
@@ -57,10 +57,40 @@ class StoreCompanyRequest extends FormRequest
                 'string',
             ],
 
+            'city' => [
+                'nullable',
+                'string',
+                'max:100',
+            ],
+
+            'province' => [
+                'nullable',
+                'string',
+                'max:100',
+            ],
+
+            'postal_code' => [
+                'nullable',
+                'string',
+                'max:20',
+            ],
+
+            'country' => [
+                'nullable',
+                'string',
+                'max:100',
+            ],
+
+            'timezone' => [
+                'nullable',
+                'string',
+                'max:100',
+            ],
+
             'logo' => [
                 'nullable',
                 'image',
-                'mimes:jpg,jpeg,png',
+                'mimes:jpg,jpeg,png,webp',
                 'max:2048',
             ],
 
@@ -73,15 +103,14 @@ class StoreCompanyRequest extends FormRequest
     }
 
     /**
-     * Custom Messages
+     * Validation Messages
      */
     public function messages(): array
     {
         return [
 
-            'company_code.required' => 'Kode perusahaan wajib diisi.',
-
-            'company_code.unique' => 'Kode perusahaan sudah digunakan.',
+            'code.required' => 'Kode perusahaan wajib diisi.',
+            'code.unique' => 'Kode perusahaan sudah digunakan.',
 
             'name.required' => 'Nama perusahaan wajib diisi.',
 
@@ -90,7 +119,7 @@ class StoreCompanyRequest extends FormRequest
             'website.url' => 'Format website tidak valid.',
 
             'logo.image' => 'Logo harus berupa gambar.',
-
+            'logo.mimes' => 'Logo harus berformat JPG, JPEG, PNG, atau WEBP.',
             'logo.max' => 'Ukuran logo maksimal 2 MB.',
 
         ];
