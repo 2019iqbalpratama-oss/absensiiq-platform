@@ -1,11 +1,10 @@
 """
 ==========================================================
-ABSENSIIQ AI Configuration
+ABSENSIIQ Recognition Service Configuration
 ==========================================================
 """
 
 from pathlib import Path
-
 
 # ==========================================================
 # Base Directory
@@ -13,35 +12,15 @@ from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
 
-
 # ==========================================================
-# Directories
-# ==========================================================
-
-EMBEDDING_DIR = BASE_DIR / "embeddings"
-
-MODEL_DIR = BASE_DIR / "models"
-
-UPLOAD_DIR = BASE_DIR / "uploads"
-
-
-# ==========================================================
-# InsightFace
+# Flask
 # ==========================================================
 
-MODEL_NAME = "buffalo_l"
+HOST = "127.0.0.1"
 
-DETECTION_SIZE = (640, 640)
+PORT = 5001
 
-
-# ==========================================================
-# Recognition
-# ==========================================================
-
-SIMILARITY_THRESHOLD = 0.55
-
-UNKNOWN_LABEL = "UNKNOWN"
-
+DEBUG = True
 
 # ==========================================================
 # Camera
@@ -53,24 +32,113 @@ FRAME_WIDTH = 1280
 
 FRAME_HEIGHT = 720
 
+FPS_LIMIT = 30
 
 # ==========================================================
-# Drawing
+# InsightFace
 # ==========================================================
 
-BOX_COLOR = (0, 255, 0)
+MODEL_NAME = "buffalo_l"
 
-TEXT_COLOR = (255, 255, 255)
+DETECTION_SIZE = (640, 640)
 
-UNKNOWN_COLOR = (0, 0, 255)
-
-FONT = 0
-
+CTX_ID = 0
 
 # ==========================================================
-# Attendance
+# Recognition
 # ==========================================================
 
-CHECKIN_API = "http://127.0.0.1:8000/api/attendance/checkin"
+SIMILARITY_THRESHOLD = 0.55
 
-TIMEOUT = 10
+MAX_FACES = 10
+
+UNKNOWN_LABEL = "UNKNOWN"
+
+# ==========================================================
+# Embedding
+# ==========================================================
+
+EMBEDDING_DIMENSION = 512
+
+EMBEDDING_FOLDER = BASE_DIR / "embeddings"
+
+# ==========================================================
+# Models
+# ==========================================================
+
+MODEL_FOLDER = BASE_DIR / "models"
+
+# ==========================================================
+# Display
+# ==========================================================
+
+WINDOW_NAME = "ABSENSIIQ AI Recognition"
+
+FONT_SCALE = 0.7
+
+FONT_THICKNESS = 2
+
+BOX_THICKNESS = 2
+
+COLOR_SUCCESS = (0, 255, 0)
+
+COLOR_UNKNOWN = (0, 0, 255)
+
+COLOR_TEXT = (255, 255, 255)
+
+# ==========================================================
+# API
+# ==========================================================
+
+API_VERSION = "2.0.0"
+
+SERVICE_NAME = "ABSENSIIQ Recognition Service"
+
+# ==========================================================
+# Attendance Service (Sprint 3)
+# ==========================================================
+
+LARAVEL_API = "http://127.0.0.1:8000"
+
+ATTENDANCE_ENDPOINT = "/api/attendance/recognition"
+
+API_TIMEOUT = 5
+
+# ==========================================================
+# Logging
+# ==========================================================
+
+ENABLE_LOG = True
+
+LOG_FOLDER = BASE_DIR / "logs"
+
+LOG_LEVEL = "INFO"
+
+# ==========================================================
+# Auto Reload
+# ==========================================================
+
+AUTO_RELOAD_DATABASE = True
+
+RELOAD_KEY = ord("r")
+
+EXIT_KEY = 27
+
+# ==========================================================
+# Create Required Directories
+# ==========================================================
+
+EMBEDDING_FOLDER.mkdir(
+    parents=True,
+    exist_ok=True
+)
+
+MODEL_FOLDER.mkdir(
+    parents=True,
+    exist_ok=True
+)
+
+LOG_FOLDER.mkdir(
+    parents=True,
+    exist_ok=True
+)
