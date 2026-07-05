@@ -1,0 +1,21 @@
+@props([
+    'variant' => 'secondary',
+    'pill' => false,
+    'icon' => null,
+])
+
+<span
+    {{ $attributes->merge([
+        'class' => 'badge badge-'.$variant.($pill ? ' badge-pill' : '')
+    ]) }}
+>
+
+    @if($icon)
+
+        <i class="{{ $icon }} mr-1"></i>
+
+    @endif
+
+    {{ $slot }}
+
+</span>
