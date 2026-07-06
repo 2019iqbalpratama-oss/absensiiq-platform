@@ -1,14 +1,18 @@
-from services.similarity import cosine_similarity
 import numpy as np
 
-a = np.array([1, 2, 3])
-b = np.array([1, 2, 3])
-c = np.array([3, 2, 1])
+from services.similarity import cosine_similarity
+
+
+vector1 = np.ones(512, dtype=np.float32)
+vector2 = np.ones(512, dtype=np.float32)
+
+score = cosine_similarity(
+    vector1,
+    vector2
+)
 
 print("=" * 40)
-print("TEST 1")
-print(cosine_similarity(a, b))
-
+print("Similarity Test")
 print("=" * 40)
-print("TEST 2")
-print(cosine_similarity(a, c))
+print(score)
+print("=" * 40)

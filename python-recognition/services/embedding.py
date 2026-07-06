@@ -1,102 +1,52 @@
-import os
-from pathlib import Path
+"""
+==========================================================
+ABSENSIIQ Embedding Generator
+Version : 2.0
+==========================================================
+"""
 
 import cv2
-import numpy as np
+
 from insightface.app import FaceAnalysis
 
-from services.repository import save_embedding
-
-
-# ==========================================================
-# InsightFace
-# ==========================================================
-
-face_app = FaceAnalysis(name="buffalo_l")
-
-face_app.prepare(
-    ctx_id=0,
-    det_size=(640, 640)
+from config import (
+    MODEL_NAME,
+    CTX_ID,
+    DETECTION_SIZE
 )
 
 
-# ==========================================================
-# Path Project
-# ==========================================================
+class EmbeddingGenerator:
 
-BASE_DIR = Path(__file__).resolve().parent.parent.parent
+    def __init__(self):
 
-REGISTER_UPLOAD = (
-    BASE_DIR
-    / "python-register"
-    / "uploads"
-    / "employees"
-)
+        self.face_app = FaceAnalysis(
+            name=MODEL_NAME
+        )
 
+        self.face_app.prepare(
+            ctx_id=CTX_ID,
+            det_size=DETECTION_SIZE
+        )
 
-# ==========================================================
-# Generate Embedding dari 1 Gambar
-# ==========================================================
+    def generate(self, image):
 
-def generate_embedding(image_path):
+        faces = self.face_app.get(image)
 
-    image = cv2.imread(str(image_path))
+        if len(faces) == 0:
 
-    if image is None:
-        return None
+            return None
 
-    faces = face_app.get(image)
+        return faces[0].embedding
 
-    if len(faces) == 0:
-        return None
+    def generate_from_file(self, image_path):
 
-    return faces[0].embedding
+        image = cv2.imread(image_path)
 
+        if image is None:
 
-# ==========================================================
-# Generate Embedding Employee
-# ==========================================================
+            raise FileNotFoundError(
+                image_path
+            )
 
-def generate_employee_embedding(employee_code):
-
-    folder = REGISTER_UPLOAD / employee_code
-
-    if not folder.exists():
-
-        return {
-            "success": False,
-            "message": f"Folder employee tidak ditemukan: {folder}"
-        }
-
-    embeddings = []
-
-    for file in folder.glob("*.jpg"):
-
-        emb = generate_embedding(file)
-
-        if emb is not None:
-            embeddings.append(emb)
-
-    if len(embeddings) == 0:
-
-        return {
-            "success": False,
-            "message": "Tidak ada wajah yang valid."
-        }
-
-    average_embedding = np.mean(
-        embeddings,
-        axis=0
-    )
-
-    save_path = save_embedding(
-        employee_code,
-        average_embedding
-    )
-
-    return {
-        "success": True,
-        "employee_code": employee_code,
-        "images_used": len(embeddings),
-        "embedding_file": save_path
-    }
+        return self.generate(image)

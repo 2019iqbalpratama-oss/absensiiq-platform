@@ -1,91 +1,77 @@
-import cv2
-import time
+"""
+==========================================================
+ABSENSIIQ Recognition Engine
+Version : 2.0
+==========================================================
+"""
 
-from insightface.app import FaceAnalysis
+import time
+import cv2
+import numpy as np
+
+from services.detector import FaceDetector
+from services.matcher import FaceMatcher
+from services.renderer import Renderer
+from services.repository import load_all_embeddings
+from services.logger import recognition_log
 
 from config import (
-    MODEL_NAME,
-    DETECTION_SIZE,
-    SIMILARITY_THRESHOLD
+    CAMERA_INDEX,
+    WINDOW_NAME,
+    EXIT_KEY,
+    RELOAD_KEY
 )
-
-from services.repository import load_all_embeddings
-from services.similarity import cosine_similarity
 
 
 class Recognizer:
+    """
+    Core Recognition Engine.
+    """
 
     def __init__(self):
 
-        self.face_app = FaceAnalysis(
-            name=MODEL_NAME
-        )
-
-        self.face_app.prepare(
-            ctx_id=0,
-            det_size=DETECTION_SIZE
-        )
+        self.detector = FaceDetector()
 
         self.database = load_all_embeddings()
 
+        self.matcher = FaceMatcher(
+            self.database
+        )
+
     # ======================================================
-    # Reload database
+    # DATABASE
     # ======================================================
 
     def reload_database(self):
 
         self.database = load_all_embeddings()
 
+        self.matcher.update_database(
+            self.database
+        )
+
     # ======================================================
-    # Recognition
+    # RECOGNIZE EMBEDDING
     # ======================================================
 
     def recognize_embedding(self, embedding):
 
-        if len(self.database) == 0:
-
-            return {
-                "recognized": False,
-                "employee_code": None,
-                "confidence": 0.0
-            }
-
-        best_employee = None
-        best_score = 0.0
-
-        for employee_code, employee_embedding in self.database.items():
-
-            score = cosine_similarity(
-                embedding,
-                employee_embedding
-            )
-
-            if score > best_score:
-
-                best_score = score
-                best_employee = employee_code
-
-        if best_score >= SIMILARITY_THRESHOLD:
-
-            return {
-                "recognized": True,
-                "employee_code": best_employee,
-                "confidence": round(best_score, 4)
-            }
-
-        return {
-            "recognized": False,
-            "employee_code": None,
-            "confidence": round(best_score, 4)
-        }
+        return self.matcher.match(
+            embedding
+        )
 
     # ======================================================
-    # Recognition per Frame
+    # RECOGNIZE FRAME
     # ======================================================
 
-    def recognize_frame(self, frame):
+    def recognize_frame(
+        self,
+        frame: np.ndarray
+    ) -> list:
 
-        faces = self.face_app.get(frame)
+        faces = self.detector.detect(
+            frame
+        )
 
         results = []
 
@@ -95,23 +81,67 @@ class Recognizer:
                 face.embedding
             )
 
-            result["bbox"] = face.bbox.astype(int)
+            result["bbox"] = (
+                face.bbox.astype(int)
+            )
 
             results.append(result)
 
         return results
 
     # ======================================================
-    # Live Recognition
+    # RECOGNIZE IMAGE
+    # ======================================================
+
+    def recognize_image(
+        self,
+        image_path: str
+    ) -> list:
+
+        image = cv2.imread(
+            image_path
+        )
+
+        if image is None:
+
+            raise FileNotFoundError(
+                image_path
+            )
+
+        return self.recognize_frame(
+            image
+        )
+
+    # ======================================================
+    # FPS
+    # ======================================================
+
+    @staticmethod
+    def calculate_fps(previous):
+
+        current = time.time()
+
+        fps = 1 / (
+            current - previous
+        )
+
+        return fps, current
+
+    # ======================================================
+    # LIVE
     # ======================================================
 
     def live(self):
 
-        cap = cv2.VideoCapture(0)
+        cap = cv2.VideoCapture(
+            CAMERA_INDEX
+        )
 
         if not cap.isOpened():
 
-            print("Camera tidak ditemukan.")
+            print(
+                "Camera tidak ditemukan."
+            )
 
             return
 
@@ -125,80 +155,58 @@ class Recognizer:
 
                 break
 
-            results = self.recognize_frame(frame)
+            results = self.recognize_frame(
+                frame
+            )
 
-            current = time.time()
-
-            fps = 1 / (current - previous)
-
-            previous = current
+            fps, previous = (
+                self.calculate_fps(
+                    previous
+                )
+            )
 
             for result in results:
 
-                x1, y1, x2, y2 = result["bbox"]
+                Renderer.draw(
+                    frame,
+                    result
+                )
 
                 if result["recognized"]:
 
-                    color = (0, 255, 0)
+                    recognition_log(
 
-                    label = (
-                        f'{result["employee_code"]} '
-                        f'{result["confidence"]:.2f}'
+                        result["employee_code"],
+
+                        result["confidence"],
+
+                        "SUCCESS"
+
                     )
 
-                else:
-
-                    color = (0, 0, 255)
-
-                    label = (
-                        f'UNKNOWN '
-                        f'{result["confidence"]:.2f}'
-                    )
-
-                cv2.rectangle(
-                    frame,
-                    (x1, y1),
-                    (x2, y2),
-                    color,
-                    2
-                )
-
-                cv2.putText(
-                    frame,
-                    label,
-                    (x1, y1 - 10),
-                    cv2.FONT_HERSHEY_SIMPLEX,
-                    0.7,
-                    color,
-                    2
-                )
-
-            cv2.putText(
+            Renderer.draw_fps(
                 frame,
-                f'FPS : {fps:.1f}',
-                (15, 30),
-                cv2.FONT_HERSHEY_SIMPLEX,
-                0.8,
-                (255, 255, 255),
-                2
+                fps
             )
 
             cv2.imshow(
-                "ABSENSIIQ AI Recognition",
+                WINDOW_NAME,
                 frame
             )
 
             key = cv2.waitKey(1)
 
-            if key == 27:
+            if key == EXIT_KEY:
 
                 break
 
-            elif key == ord("r"):
+            elif key == RELOAD_KEY:
 
                 self.reload_database()
 
-                print("Embedding database reloaded.")
+                print(
+                    "Embedding database reloaded."
+                )
 
         cap.release()
 

@@ -1,3 +1,4 @@
 """
-ABSENSIIQ Test Suite
+ABSENSIIQ Recognition Service
+Unit Tests
 """

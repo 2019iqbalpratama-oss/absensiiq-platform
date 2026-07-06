@@ -1,31 +1,36 @@
-import os
+"""
+==========================================================
+ABSENSIIQ Embedding Repository
+Version : 2.0
+==========================================================
+"""
+
+from pathlib import Path
 import numpy as np
 
-EMBEDDING_DIR = "embeddings"
+from config import EMBEDDINGS_DIR
 
 
-def save_embedding(employee_code, embedding):
-
-    os.makedirs(EMBEDDING_DIR, exist_ok=True)
-
-    path = os.path.join(
-        EMBEDDING_DIR,
-        f"{employee_code}.npy"
-    )
-
-    np.save(path, embedding)
-
-    return path
+def get_embedding_path(employee_code: str) -> Path:
+    """
+    Menghasilkan path file embedding.
+    """
+    return EMBEDDINGS_DIR / f"{employee_code}.npy"
 
 
-def load_embedding(employee_code):
+def save_embedding(employee_code: str, embedding: np.ndarray):
 
-    path = os.path.join(
-        EMBEDDING_DIR,
-        f"{employee_code}.npy"
-    )
+    path = get_embedding_path(employee_code)
 
-    if not os.path.exists(path):
+    np.save(path, embedding.astype(np.float32))
+
+
+def load_embedding(employee_code: str):
+
+    path = get_embedding_path(employee_code)
+
+    if not path.exists():
+
         return None
 
     return np.load(path)
@@ -33,24 +38,15 @@ def load_embedding(employee_code):
 
 def load_all_embeddings():
 
-    data = {}
+    database = {}
 
-    os.makedirs(
-        EMBEDDING_DIR,
-        exist_ok=True
-    )
+    for file in EMBEDDINGS_DIR.glob("*.npy"):
 
-    for file in os.listdir(EMBEDDING_DIR):
+        database[file.stem] = np.load(file)
 
-        if file.endswith(".npy"):
+    return database
 
-            employee = file.replace(".npy", "")
 
-            data[employee] = np.load(
-                os.path.join(
-                    EMBEDDING_DIR,
-                    file
-                )
-            )
+def employee_count():
 
-    return data
+    return len(load_all_embeddings())

@@ -1,120 +1,230 @@
-from datetime import datetime
+"""
+==========================================================
+ABSENSIIQ Recognition Service
+Version : 2.0
+==========================================================
+"""
 
-from flask import Flask, jsonify, request
+import time
+import cv2
+import numpy as np
 
-from services.embedding import generate_employee_embedding
+from flask import Flask
+from flask import jsonify
+from flask import request
+
+from config import (
+    SERVICE_NAME,
+    API_VERSION,
+    HOST,
+    PORT,
+    DEBUG,
+    MODEL_NAME,
+    EMBEDDING_SIZE
+)
+
+from services.recognizer import Recognizer
+
+# ==========================================================
+# APP
+# ==========================================================
 
 app = Flask(__name__)
 
+recognizer = Recognizer()
 
 # ==========================================================
-# Root
+# RESPONSE
+# ==========================================================
+
+
+def success(message, data=None, status=200):
+
+    return jsonify({
+        "success": True,
+        "message": message,
+        "data": data or {}
+    }), status
+
+
+def failed(message, status=400):
+
+    return jsonify({
+        "success": False,
+        "message": message
+    }), status
+
+
+# ==========================================================
+# HOME
 # ==========================================================
 
 @app.get("/")
 def home():
 
-    return jsonify({
-        "application": "ABSENSIIQ Recognition Service",
-        "service": "Face Recognition",
-        "version": "1.0.0",
-        "status": "running",
-        "timestamp": datetime.now().isoformat()
-    })
+    return success(
+        "Recognition Service Running",
+        {
+            "application": SERVICE_NAME,
+            "version": API_VERSION,
+            "status": "running"
+        }
+    )
 
 
 # ==========================================================
-# Health
+# HEALTH
 # ==========================================================
 
 @app.get("/health")
 def health():
 
-    return jsonify({
-        "success": True,
-        "service": "recognition",
-        "status": "healthy",
-        "timestamp": datetime.now().isoformat()
-    })
+    return success(
+        "Service Healthy",
+        {
+            "status": "healthy",
+            "employees_loaded": len(recognizer.database)
+        }
+    )
 
 
 # ==========================================================
-# Generate Embedding
-# ==========================================================
-
-@app.post("/embedding/employee")
-def embedding_employee():
-
-    data = request.get_json(silent=True)
-
-    if not data:
-        return jsonify({
-            "success": False,
-            "message": "Request body kosong."
-        }), 400
-
-    employee_code = data.get("employee_code")
-
-    if not employee_code:
-        return jsonify({
-            "success": False,
-            "message": "employee_code wajib diisi."
-        }), 400
-
-    result = generate_employee_embedding(employee_code)
-
-    return jsonify(result)
-
-
-# ==========================================================
-# Info
+# INFO
 # ==========================================================
 
 @app.get("/info")
 def info():
 
-    return jsonify({
-        "service": "ABSENSIIQ Recognition Service",
-        "framework": "Flask",
-        "engine": "InsightFace",
-        "status": "running"
-    })
+    return success(
+        "Recognition Information",
+        {
+            "model": MODEL_NAME,
+            "embedding_size": EMBEDDING_SIZE,
+            "employees_loaded": len(recognizer.database)
+        }
+    )
 
 
 # ==========================================================
-# 404
+# RELOAD DATABASE
+# ==========================================================
+
+@app.post("/reload")
+def reload_database():
+
+    recognizer.reload_database()
+
+    return success(
+        "Embedding database reloaded.",
+        {
+            "employees_loaded": len(recognizer.database)
+        }
+    )
+
+
+# ==========================================================
+# RECOGNIZE IMAGE
+# ==========================================================
+
+@app.post("/recognize")
+def recognize():
+
+    if "image" not in request.files:
+
+        return failed(
+            "Image tidak ditemukan."
+        )
+
+    file = request.files["image"]
+
+    image_bytes = np.frombuffer(
+        file.read(),
+        np.uint8
+    )
+
+    frame = cv2.imdecode(
+        image_bytes,
+        cv2.IMREAD_COLOR
+    )
+
+    if frame is None:
+
+        return failed(
+            "Image tidak valid."
+        )
+
+    start = time.time()
+
+    results = recognizer.recognize_frame(
+        frame
+    )
+
+    processing_time = round(
+        time.time() - start,
+        4
+    )
+
+    return success(
+        "Recognition completed.",
+        {
+            "faces_detected": len(results),
+            "processing_time": processing_time,
+            "results": results
+        }
+    )
+
+
+# ==========================================================
+# LIVE RECOGNITION
+# ==========================================================
+
+@app.get("/recognize/live")
+def recognize_live():
+
+    recognizer.live()
+
+    return success(
+        "Live recognition stopped."
+    )
+
+
+# ==========================================================
+# ERROR HANDLER
 # ==========================================================
 
 @app.errorhandler(404)
 def not_found(error):
 
-    return jsonify({
-        "success": False,
-        "message": "Endpoint tidak ditemukan."
-    }), 404
+    return failed(
+        "Endpoint tidak ditemukan.",
+        404
+    )
 
-
-# ==========================================================
-# 500
-# ==========================================================
 
 @app.errorhandler(500)
-def server_error(error):
+def internal_error(error):
 
-    return jsonify({
-        "success": False,
-        "message": "Internal Server Error."
-    }), 500
+    return failed(
+        "Internal Server Error.",
+        500
+    )
 
 
 # ==========================================================
-# Main
+# MAIN
 # ==========================================================
 
 if __name__ == "__main__":
 
+    print("=" * 60)
+    print(SERVICE_NAME)
+    print("=" * 60)
+    print(f"Version            : {API_VERSION}")
+    print(f"Employees Loaded   : {len(recognizer.database)}")
+    print("=" * 60)
+
     app.run(
-        host="127.0.0.1",
-        port=5001,
-        debug=True
+        host=HOST,
+        port=PORT,
+        debug=DEBUG
     )

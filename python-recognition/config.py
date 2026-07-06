@@ -1,144 +1,121 @@
 """
 ==========================================================
-ABSENSIIQ Recognition Service Configuration
+ABSENSIIQ Recognition Service
+Configuration
+Version : 2.0
 ==========================================================
 """
 
 from pathlib import Path
 
 # ==========================================================
-# Base Directory
+# PROJECT
 # ==========================================================
 
 BASE_DIR = Path(__file__).resolve().parent
 
+EMBEDDINGS_DIR = BASE_DIR / "embeddings"
+MODELS_DIR = BASE_DIR / "models"
+LOG_DIR = BASE_DIR / "logs"
+
+EMBEDDINGS_DIR.mkdir(exist_ok=True)
+MODELS_DIR.mkdir(exist_ok=True)
+LOG_DIR.mkdir(exist_ok=True)
+
 # ==========================================================
-# Flask
+# APPLICATION
 # ==========================================================
+
+SERVICE_NAME = "ABSENSIIQ Recognition Service"
+API_VERSION = "2.0.0"
 
 HOST = "127.0.0.1"
-
 PORT = 5001
-
 DEBUG = True
 
 # ==========================================================
-# Camera
-# ==========================================================
-
-CAMERA_INDEX = 0
-
-FRAME_WIDTH = 1280
-
-FRAME_HEIGHT = 720
-
-FPS_LIMIT = 30
-
-# ==========================================================
-# InsightFace
+# INSIGHTFACE
 # ==========================================================
 
 MODEL_NAME = "buffalo_l"
 
-DETECTION_SIZE = (640, 640)
-
 CTX_ID = 0
 
-# ==========================================================
-# Recognition
-# ==========================================================
-
-SIMILARITY_THRESHOLD = 0.55
-
-MAX_FACES = 10
-
-UNKNOWN_LABEL = "UNKNOWN"
+DETECTION_SIZE = (
+    640,
+    640
+)
 
 # ==========================================================
-# Embedding
+# RECOGNITION
 # ==========================================================
 
-EMBEDDING_DIMENSION = 512
+SIMILARITY_THRESHOLD = 0.60
 
-EMBEDDING_FOLDER = BASE_DIR / "embeddings"
-
-# ==========================================================
-# Models
-# ==========================================================
-
-MODEL_FOLDER = BASE_DIR / "models"
+EMBEDDING_SIZE = 512
 
 # ==========================================================
-# Display
+# CAMERA
 # ==========================================================
+
+CAMERA_INDEX = 0
 
 WINDOW_NAME = "ABSENSIIQ AI Recognition"
+
+EXIT_KEY = 27          # ESC
+RELOAD_KEY = ord("r")
+
+# ==========================================================
+# DRAWING
+# ==========================================================
+
+COLOR_SUCCESS = (
+    0,
+    255,
+    0
+)
+
+COLOR_UNKNOWN = (
+    0,
+    0,
+    255
+)
+
+COLOR_TEXT = (
+    255,
+    255,
+    255
+)
+
+BOX_THICKNESS = 2
 
 FONT_SCALE = 0.7
 
 FONT_THICKNESS = 2
 
-BOX_THICKNESS = 2
-
-COLOR_SUCCESS = (0, 255, 0)
-
-COLOR_UNKNOWN = (0, 0, 255)
-
-COLOR_TEXT = (255, 255, 255)
-
 # ==========================================================
-# API
+# LOGGING
 # ==========================================================
 
-API_VERSION = "2.0.0"
-
-SERVICE_NAME = "ABSENSIIQ Recognition Service"
+LOG_FILE = LOG_DIR / "recognition.log"
 
 # ==========================================================
-# Attendance Service (Sprint 3)
+# API (Sprint 3)
 # ==========================================================
 
 LARAVEL_API = "http://127.0.0.1:8000"
 
-ATTENDANCE_ENDPOINT = "/api/attendance/recognition"
+ATTENDANCE_ENDPOINT = "/api/attendance/recognize"
 
 API_TIMEOUT = 5
 
 # ==========================================================
-# Logging
+# FILE TYPES
 # ==========================================================
 
-ENABLE_LOG = True
-
-LOG_FOLDER = BASE_DIR / "logs"
-
-LOG_LEVEL = "INFO"
-
-# ==========================================================
-# Auto Reload
-# ==========================================================
-
-AUTO_RELOAD_DATABASE = True
-
-RELOAD_KEY = ord("r")
-
-EXIT_KEY = 27
-
-# ==========================================================
-# Create Required Directories
-# ==========================================================
-
-EMBEDDING_FOLDER.mkdir(
-    parents=True,
-    exist_ok=True
-)
-
-MODEL_FOLDER.mkdir(
-    parents=True,
-    exist_ok=True
-)
-
-LOG_FOLDER.mkdir(
-    parents=True,
-    exist_ok=True
-)
+SUPPORTED_IMAGE_EXTENSIONS = {
+    ".jpg",
+    ".jpeg",
+    ".png",
+    ".bmp"
+}

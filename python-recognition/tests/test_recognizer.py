@@ -1,13 +1,12 @@
-import numpy as np
-
 from services.recognizer import Recognizer
+
 
 recognizer = Recognizer()
 
-embedding = np.load("embeddings/EMP001.npy")
+print("=" * 40)
+print("Recognizer Test")
+print("=" * 40)
 
-result = recognizer.recognize_embedding(
-    embedding
-)
+print("Employees :", len(recognizer.database))
 
-print(result)
+print("=" * 40)
