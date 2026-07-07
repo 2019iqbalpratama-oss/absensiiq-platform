@@ -1,11 +1,15 @@
 """
 ==========================================================
 ABSENSIIQ Recognition Engine
-Version : 3.0 (PART 1)
+Version : 4.0 Production
 ==========================================================
 """
 
+from __future__ import annotations
+
 import time
+from typing import Dict, List, Optional
+
 import cv2
 import numpy as np
 
@@ -20,357 +24,349 @@ from config import (
     CAMERA_INDEX,
     WINDOW_NAME,
     EXIT_KEY,
-    RELOAD_KEY
+    RELOAD_KEY,
+    RECOGNITION_COOLDOWN,
 )
 
 
 class Recognizer:
     """
-    ABSENSIIQ Recognition Engine
+    Production Recognition Engine.
+
+    Responsibilities are delegated to collaborators (Single Responsibility
+    Principle) and optional hooks (tracker, capture, anti-spoofing) can be
+    injected at runtime without modifying this class (Open/Closed Principle).
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
+        # Face Detector
+        self.detector: FaceDetector = FaceDetector()
 
-        # Detector
-        self.detector = FaceDetector()
-
-        # Database
-        self.database = load_all_embeddings()
+        # Embedding Database
+        self.database: Dict = load_all_embeddings()
 
         # Matcher
-        self.matcher = FaceMatcher(
-            self.database
-        )
+        self.matcher: FaceMatcher = FaceMatcher(self.database)
 
         # Laravel API
-        self.api = AttendanceAPI()
+        self.api: AttendanceAPI = AttendanceAPI()
 
-        # Cache
-        self.last_employee = None
-        self.last_sent = 0
+        # Cooldown Cache
+        self.last_seen: Dict[str, float] = {}
 
-        # Future Sprint 4
+        # Optional Hooks (Sprint 3-5)
         self.tracker = None
-
-        # Future Sprint 5
+        self.capture = None
         self.spoof_detector = None
-
-        print(
-            f"Recognition Engine Ready ({len(self.database)} Employees)"
-        )
-
-    # ======================================================
-    # DATABASE
-    # ======================================================
-
-    def reload_database(self):
-
-        self.database = load_all_embeddings()
-
-        self.matcher.update_database(
-            self.database
-        )
-
-        print(
-            f"Database Reloaded ({len(self.database)} Employees)"
-        )
-
-    # ======================================================
-    # MATCH
-    # ======================================================
-
-    def recognize_embedding(
-        self,
-        embedding
-    ):
-
-        return self.matcher.match(
-            embedding
-        )
-
-    # ======================================================
-    # DETECT FRAME
-    # ======================================================
-
-    def recognize_frame(
-        self,
-        frame: np.ndarray
-    ) -> list:
-
-        faces = self.detector.detect(
-            frame
-        )
-
-        results = []
-
-        for face in faces:
-
-            result = self.recognize_embedding(
-                face.embedding
-            )
-
-            result["bbox"] = (
-                face.bbox.astype(int)
-            )
-
-            result["embedding"] = (
-                face.embedding
-            )
-
-            results.append(result)
-
-        return results
-
-    # ======================================================
-    # IMAGE
-    # ======================================================
-
-    def recognize_image(
-        self,
-        image_path: str
-    ):
-
-        image = cv2.imread(
-            image_path
-        )
-
-        if image is None:
-
-            raise FileNotFoundError(
-                image_path
-            )
-
-        return self.recognize_frame(
-            image
-        )
-
-    # ======================================================
-    # FPS
-    # ======================================================
-
-    @staticmethod
-    def calculate_fps(
-        previous
-    ):
-
-        current = time.time()
-
-        fps = 1 / (
-            current - previous
-        )
-
-        return fps, current
-
-    # ======================================================
-    # API
-    # ======================================================
-
-    def send_attendance(
-        self,
-        result
-    ):
-
-        current = time.time()
-
-        employee_code = result[
-            "employee_code"
-        ]
-
-        if (
-
-            employee_code == self.last_employee
-
-            and
-
-            current - self.last_sent < 10
-
-        ):
-
-            return
-
-        try:
-
-            response = self.api.send(
-
-                employee_code=employee_code,
-
-                confidence=result[
-                    "confidence"
-                ]
-
-            )
-
-            print(response)
-
-            self.last_employee = (
-                employee_code
-            )
-
-            self.last_sent = (
-                current
-            )
-
-        except Exception as e:
-
-            error_log(str(e))
-
-            print(e)
-                # ======================================================
-    # LIVE RECOGNITION
-    # ======================================================
-
-    def live(self):
-
-        cap = cv2.VideoCapture(
-            CAMERA_INDEX
-        )
-
-        if not cap.isOpened():
-
-            print("Camera tidak ditemukan.")
-
-            return
-
-        previous = time.time()
 
         print("=" * 60)
         print("ABSENSIIQ Recognition Engine")
         print("=" * 60)
-        print("ESC : Exit")
-        print("R   : Reload Database")
+        print(f"Employees Loaded : {len(self.database)}")
         print("=" * 60)
 
-        while True:
+    # =====================================================
+    # DATABASE
+    # =====================================================
 
-            success, frame = cap.read()
+    def reload_database(self) -> None:
+        self.database = load_all_embeddings()
+        self.matcher.update_database(self.database)
 
-            if not success:
+        print(f"Database Reloaded ({len(self.database)})")
 
-                print("Frame gagal dibaca.")
+    # =====================================================
+    # MATCH EMBEDDING
+    # =====================================================
 
-                break
+    def recognize_embedding(self, embedding: np.ndarray) -> dict:
+        return self.matcher.match(embedding)
 
+    # =====================================================
+    # DETECT FRAME (MULTI FACE)
+    # =====================================================
+
+    def recognize_frame(self, frame: np.ndarray) -> List[dict]:
+        try:
+            faces = self.detector.detect(frame)
+        except Exception as e:
+            error_log(str(e))
+            return []
+
+        # Optional face tracking hook (Sprint 4)
+        faces = self.track_faces(frame, faces)
+
+        results: List[dict] = []
+
+        for face in faces:
             try:
+                # Optional anti-spoofing hook (Sprint 5)
+                if not self.is_live(frame, face):
+                    continue
 
-                results = self.recognize_frame(
-                    frame
-                )
+                result = self.recognize_embedding(face.embedding)
+                result["bbox"] = face.bbox.astype(int)
+                result["embedding"] = face.embedding
+
+                results.append(result)
 
             except Exception as e:
-
                 error_log(str(e))
-
-                print(e)
-
                 continue
 
-            fps, previous = self.calculate_fps(
-                previous
-            )
+        return results
 
-            for result in results:
+    # =====================================================
+    # IMAGE
+    # =====================================================
 
-                Renderer.draw(
-                    frame,
-                    result
+    def recognize_image(self, image_path: str) -> List[dict]:
+        image = cv2.imread(image_path)
+
+        if image is None:
+            raise FileNotFoundError(image_path)
+
+        return self.recognize_frame(image)
+
+    # =====================================================
+    # SINGLE FRAME (WITH ATTENDANCE PIPELINE)
+    # =====================================================
+
+    def recognize(self, frame: np.ndarray) -> List[dict]:
+        results = self.recognize_frame(frame)
+
+        for result in results:
+            if result.get("recognized"):
+                recognition_log(
+                    result["employee_code"],
+                    result["confidence"],
+                    "SUCCESS",
                 )
 
-                if result["recognized"]:
+                self.save_capture(frame, result)
+                self.send_attendance(result)
 
-                    recognition_log(
+        return results
 
-                        result["employee_code"],
+    # =====================================================
+    # FPS
+    # =====================================================
 
-                        result["confidence"],
+    @staticmethod
+    def calculate_fps(previous: float) -> tuple[float, float]:
+        current = time.time()
+        elapsed = current - previous
 
-                        "SUCCESS"
+        fps = 1 / elapsed if elapsed > 0 else 0.0
 
-                    )
+        return fps, current
 
-                    self.send_attendance(
-                        result
-                    )
+    # =====================================================
+    # COOLDOWN
+    # =====================================================
 
-                else:
+    def can_send(self, employee_code: str) -> bool:
+        current = time.time()
 
-                    recognition_log(
+        if employee_code not in self.last_seen:
+            return True
 
-                        "UNKNOWN",
+        elapsed = current - self.last_seen[employee_code]
 
-                        result["confidence"],
+        return elapsed >= RECOGNITION_COOLDOWN
 
-                        "FAILED"
+    # =====================================================
+    # UPDATE CACHE
+    # =====================================================
 
-                    )
+    def update_cache(self, employee_code: str) -> None:
+        self.last_seen[employee_code] = time.time()
 
-            Renderer.draw_fps(
-                frame,
-                fps
+    # =====================================================
+    # SEND ATTENDANCE
+    # =====================================================
+
+    def send_attendance(self, result: dict) -> None:
+        employee_code = result["employee_code"]
+
+        if not self.can_send(employee_code):
+            return
+
+        try:
+            response = self.api.send(
+                employee_code=employee_code,
+                confidence=result["confidence"],
             )
 
-            cv2.imshow(
-                WINDOW_NAME,
-                frame
-            )
+            print(response)
 
-            key = cv2.waitKey(1) & 0xFF
+            self.update_cache(employee_code)
 
-            if key == EXIT_KEY:
+        except Exception as e:
+            error_log(str(e))
 
-                print(
-                    "Recognition Stopped."
-                )
+    # =====================================================
+    # LIVE CAMERA
+    # =====================================================
 
-                break
+    def live(self) -> None:
+        cap = cv2.VideoCapture(CAMERA_INDEX)
 
-            elif key == RELOAD_KEY:
+        if not cap.isOpened():
+            print("Camera tidak ditemukan.")
+            return
 
-                self.reload_database()
+        previous = time.time()
 
-        cap.release()
+        try:
+            while True:
+                success, frame = cap.read()
 
+                if not success:
+                    break
+
+                results = self.recognize_frame(frame)
+
+                fps, previous = self.calculate_fps(previous)
+
+                for result in results:
+                    Renderer.draw(frame, result)
+
+                    if result.get("recognized"):
+                        recognition_log(
+                            result["employee_code"],
+                            result["confidence"],
+                            "SUCCESS",
+                        )
+
+                        self.save_capture(frame, result)
+                        self.send_attendance(result)
+
+                Renderer.draw_fps(frame, fps)
+
+                cv2.imshow(WINDOW_NAME, frame)
+
+                key = cv2.waitKey(1)
+
+                if key == EXIT_KEY:
+                    break
+
+                elif key == RELOAD_KEY:
+                    self.reload_database()
+                    print("Embedding Database Reloaded.")
+
+        except Exception as e:
+            error_log(str(e))
+
+        finally:
+            cap.release()
+            cv2.destroyAllWindows()
+
+    # =====================================================
+    # EMPLOYEE COUNT
+    # =====================================================
+
+    @property
+    def total_employee(self) -> int:
+        return len(self.database)
+
+    # =====================================================
+    # CLEAR CACHE
+    # =====================================================
+
+    def clear_cache(self) -> None:
+        self.last_seen.clear()
+        print("Recognition Cache Cleared.")
+
+    # =====================================================
+    # SHUTDOWN
+    # =====================================================
+
+    def shutdown(self) -> None:
         cv2.destroyAllWindows()
+        print("Recognition Engine Closed.")
 
-    # ======================================================
-    # INFORMATION
-    # ======================================================
+    # =====================================================
+    # FUTURE HOOKS
+    # =====================================================
 
-    def employee_count(self):
+    def enable_tracker(self, tracker) -> None:
+        self.tracker = tracker
 
-        return len(
-            self.database
-        )
+    def enable_capture(self, capture) -> None:
+        self.capture = capture
 
-    def health(self):
+    def enable_spoof_detector(self, detector) -> None:
+        self.spoof_detector = detector
 
+    # =====================================================
+    # CAPTURE IMAGE (SPRINT 3.2)
+    # =====================================================
+
+    def save_capture(self, frame: np.ndarray, result: dict) -> Optional[str]:
+        if self.capture is None:
+            return None
+
+        try:
+            return self.capture.save(frame, result["employee_code"])
+
+        except Exception as e:
+            error_log(str(e))
+            return None
+
+    # =====================================================
+    # LIVENESS CHECK (SPRINT 5)
+    # =====================================================
+
+    def is_live(self, frame: np.ndarray, face) -> bool:
+        if self.spoof_detector is None:
+            return True
+
+        try:
+            return self.spoof_detector.check(frame, face)
+
+        except Exception as e:
+            error_log(str(e))
+            return False
+
+    # =====================================================
+    # TRACK FACE (SPRINT 4)
+    # =====================================================
+
+    def track_faces(self, frame: np.ndarray, faces):
+        if self.tracker is None:
+            return faces
+
+        try:
+            return self.tracker.update(frame, faces)
+
+        except Exception as e:
+            error_log(str(e))
+            return faces
+
+    # =====================================================
+    # STATUS
+    # =====================================================
+
+    def status(self) -> dict:
         return {
-
-            "status": "healthy",
-
-            "employees": len(
-                self.database
-            ),
-
-            "camera": CAMERA_INDEX
-
+            "employees": len(self.database),
+            "cooldown_cache": len(self.last_seen),
+            "tracker": self.tracker is not None,
+            "capture": self.capture is not None,
+            "spoof": self.spoof_detector is not None,
         }
 
-    # ======================================================
-    # MAGIC
-    # ======================================================
+    # =====================================================
+    # RESET
+    # =====================================================
 
-    def __len__(self):
+    def reset(self) -> None:
+        self.last_seen.clear()
+        self.reload_database()
+        print("Recognition Engine Reset.")
 
-        return len(
-            self.database
-        )
 
-    def __repr__(self):
-
-        return (
-
-            f"<Recognizer "
-
-            f"employees={len(self.database)}>"
-
-        )
+# =====================================================
+# END OF FILE
+# =====================================================
