@@ -10,9 +10,12 @@ class Employee extends Model
 {
     use HasFactory, SoftDeletes;
 
-    /**
-     * Mass Assignment
-     */
+    /*
+    |--------------------------------------------------------------------------
+    | Mass Assignment
+    |--------------------------------------------------------------------------
+    */
+
     protected $fillable = [
 
         // Organization
@@ -47,9 +50,12 @@ class Employee extends Model
         'is_active',
     ];
 
-    /**
-     * Attribute Casting
-     */
+    /*
+    |--------------------------------------------------------------------------
+    | Attribute Casting
+    |--------------------------------------------------------------------------
+    */
+
     protected function casts(): array
     {
         return [
@@ -93,6 +99,19 @@ class Employee extends Model
 
     /*
     |--------------------------------------------------------------------------
+    | Attendance Relationship
+    |--------------------------------------------------------------------------
+    */
+
+    public function attendances()
+    {
+        return $this->hasMany(
+            Attendance::class
+        );
+    }
+
+    /*
+    |--------------------------------------------------------------------------
     | Future Relationships
     |--------------------------------------------------------------------------
     */
@@ -107,8 +126,4 @@ class Employee extends Model
     //     return $this->hasOne(FaceProfile::class);
     // }
 
-    // public function attendances()
-    // {
-    //     return $this->hasMany(Attendance::class);
-    // }
 }
